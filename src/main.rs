@@ -1,13 +1,14 @@
 use alloy::{
     consensus::proofs::calculate_receipt_root,
     eips::RpcBlockHash,
-    primitives::{B256, FixedBytes},
+    primitives::{keccak256, Address, B256, Bytes, FixedBytes},
     providers::{Provider, ProviderBuilder},
     rpc::types::eth::{Block, BlockId, BlockNumberOrTag, BlockTransactionsKind},
     consensus::{Receipt, ReceiptWithBloom, ReceiptEnvelope},
     rlp::encode,
 };
-use alloy_trie::{nybbles::Nibbles, proof::verify_proof};
+use alloy_trie::{nybbles::Nibbles, proof::verify_proof, HashBuilder};
+use alloy::json_abi::{Event as JsonEvent};
 use eyre::WrapErr;
 
 #[tokio::main]
@@ -15,7 +16,23 @@ async fn main() -> eyre::Result<()> {
     // --- config
     let rpc = std::env::var("RPC_URL").unwrap_or_else(|_| "https://eth.llamarpc.com".to_string());
     let block_sel = BlockId::Number(BlockNumberOrTag::Latest);
+    // let tx_hash: B256 = std::env::var("TX")
+    // .map_err(|_| eyre::eyre!("set TX=0x... for the transaction to verify"))?
+    // .parse()
+    // .wrap_err("invalid TX hash")?;
 
+    let event_json = std::env::var("EVENT_JSON").ok().unwrap_or_else(|| {
+        r#"{
+          "type":"event",
+          "name":"Transfer",
+          "inputs":[
+            {"name":"from","type":"address","indexed":true},
+            {"name":"to","type":"address","indexed":true},
+            {"name":"value","type":"uint256","indexed":false}
+          ],
+          "anonymous":false
+        }"#.to_string()
+    });
     // --- provider
     let provider = ProviderBuilder::new().connect_http(rpc.parse()?); // replacement for deprecated on_http
 
