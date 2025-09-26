@@ -1,0 +1,20 @@
+[package]
+name = "receipt-proof"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tokio = { version = "1", features = ["rt-multi-thread","macros"] }
+eyre = "0.6"
+
+# Alloy meta crate + features we use
+alloy = { version = "1.0.36", features = [
+  "providers",        # Provider/ProviderBuilder
+  "transport-http",   # HTTP transport
+  "rpc-types-eth",    # Block/Receipt RPC types
+  "consensus",        # consensus::proofs::calculate_receipt_root
+  "rlp"               # RLP helpers
+]}
+
+# alloy-trie is a separate crate (proofs, hash builder, nibbles)
+alloy-trie = "0.9"
